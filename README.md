@@ -1,58 +1,96 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# WikiOasis Wrapped
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Your year on WikiOasis, wrapped. A short, tappable story of everything a user did across the farm this year, built from the [Figma design](https://www.figma.com/design/20svnVujPmIKGmMk3BvPud/WikiOasis-Wrapped).
 
-## About Laravel
+**Stack:** Laravel 13 + Inertia + Vue 3 (an SPA, with Laravel handling routing, OAuth and data). Plain scoped CSS, Hanken Grotesk self-hosted at build time.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## How it fits together
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```
+ every wiki                          central DB (db-other-us-east-011)        Laravel app
+┌──────────────────────────┐        ┌──────────────────────────┐        ┌──────────────────────┐
+│ GenerateWrappedData.php  │  .sql  │ wiki_user_stats          │  read  │ WrappedBuilder turns │
+│ (WikiOasisMagic)         │ ─────► │ global_user_stats        │ ─────► │ rows into the story  │
+└──────────────────────────┘ import └──────────────────────────┘        └──────────────────────┘
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+1. **Export.** `mediawiki/maintenance/GenerateWrappedData.php` runs once per wiki and writes a `.sql` file of precomputed per-user stats for the year. Run it once more on the central wiki with `--global` for global groups, locks and blocks.
+2. **Import.** Load the files into the `wrapped` database on db-other-us-east-011.
+3. **Serve.** Users sign in with WikiOasis OAuth. The app looks up their rows by central id, builds the story and caches it.
 
-## Contributing
+Nothing is computed against the wikis at request time, so the app never touches production wiki databases.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## The export script
 
-## Code of Conduct
+Lives here for review. It's meant to move into `WikiOasisMagic/maintenance/` (namespace `WikiOasis\WikiOasisMagic\Maintenance`, adjust if yours differs).
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+# Per wiki
+php run.php WikiOasisMagic:GenerateWrappedData --wiki=examplewiki --year=2026 --output=/srv/wrapped/2026/examplewiki.sql
 
-## Security Vulnerabilities
+# Once, on the central wiki
+php run.php WikiOasisMagic:GenerateWrappedData --wiki=metawiki --year=2026 --global --output=/srv/wrapped/2026/_global.sql
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Each file deletes that wiki's rows for the year before inserting, so re-running and re-importing is safe. All reads go to replicas.
 
-## License
+What it collects per user per wiki: edits, pages created, uploads, reverts made (`mw-rollback`/`mw-undo`/`mw-manual-revert` tags), edits of theirs that were reverted (`mw-reverted`), bytes added, biggest single edit, monthly counts, a 7×24 hour-of-week grid (UTC), a bitmap of active days (for streaks across wikis), patrols/blocks/deletes/protects, admin status, pages they started that now have 5+ other editors, uploads used on 3+ pages, whether they're the wiki's top contributor, and their timezone preference. Bots are skipped.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Importing
+
+```bash
+php artisan migrate
+php artisan wrapped:import /srv/wrapped/2026/*.sql
+```
+
+`wrapped:import` uses the app's DB credentials and clears cached stories afterwards. Plain `mysql wrapped < file.sql` works too (run `php artisan cache:clear` after).
+
+## Local development
+
+```bash
+composer install && npm install
+cp .env.example .env && php artisan key:generate
+```
+
+For a quick look without MariaDB or OAuth, point `.env` at SQLite and switch on the demo:
+
+```dotenv
+DB_CONNECTION=sqlite
+WRAPPED_DEMO=true
+```
+
+```bash
+touch database/database.sqlite && php artisan migrate --seed
+npm run build && php artisan serve
+```
+
+- `/` is the landing page
+- `/demo` plays the story with the Figma mock-up data (no login needed)
+- `/demo?as=editor` is the same without the admin and global slides
+
+`php artisan db:seed` loads the same mock-up user ("Zippybonzo", central id 1) into the real tables, so `/wrapped` can be tested end-to-end too.
+
+## OAuth
+
+Register an OAuth 2.0 consumer on the central wiki (`Special:OAuthConsumerRegistration/propose/oauth2`): confidential client, "User identity verification only", callback `{APP_URL}/auth/callback`. Put the client id and secret in `.env`. Only the user's central id and username are kept, in the session.
+
+## Where things live
+
+| Path | What |
+| --- | --- |
+| `app/Wrapped/WrappedBuilder.php` | Turns rows into slide data, including all the copy that depends on numbers. Pure, well tested. |
+| `app/Wrapped/StatsRepository.php` | Reads the central DB, percentile ranking, caching |
+| `app/Wrapped/DemoData.php` | Mock-up fixture matching the Figma frames |
+| `resources/js/pages/Story.vue` | The player: progress bar, tap/hold/keys, auto-advance, phone vs desktop framing |
+| `resources/js/components/slides/` | One component per slide |
+| `resources/js/shareCard.js` | Draws the share card to a PNG in the browser |
+
+### Story controls
+
+Tap right/left to move, hold to pause, or use ← → and Space. On desktop the story sits in a phone-sized frame with arrow buttons either side. The admin slide only shows for sysops and the global slide only for people with a global group.
+
+## Tests
+
+```bash
+php artisan test
+```
