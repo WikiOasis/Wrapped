@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import CountUp from '../CountUp.vue';
 
-const props = defineProps({ data: Object, year: Number });
+const props = defineProps({ data: Object, year: Number, latest: { type: Boolean, default: true } });
 
 const numberSize = computed(() => {
     const chars = props.data.total.toLocaleString('en-GB').length;
@@ -18,7 +18,7 @@ const numberSize = computed(() => {
         <p class="edits__number rise" style="--i: 1" :style="{ fontSize: `${numberSize}px` }">
             <CountUp :value="data.total" :duration="1600" />
         </p>
-        <p class="edits__unit rise" style="--i: 2">edits this year.</p>
+        <p class="edits__unit rise" style="--i: 2">{{ latest ? 'edits this year.' : `edits in ${year}.` }}</p>
         <p class="edits__blurb rise" style="--i: 3">{{ data.blurb }}</p>
 
         <div v-if="data.chips.length" class="edits__chips">

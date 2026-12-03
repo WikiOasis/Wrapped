@@ -1,9 +1,15 @@
 <script setup>
 import { ref } from 'vue';
+import { Link } from '@inertiajs/vue3';
 import Wordmark from '../Wordmark.vue';
 import { shareCard } from '../../shareCard.js';
 
-const props = defineProps({ data: Object, year: Number });
+const props = defineProps({
+    data: Object,
+    year: Number,
+    latest: { type: Boolean, default: true },
+    years: { type: Array, default: () => [] },
+});
 const emit = defineEmits(['replay']);
 
 const busy = ref(false);
@@ -42,6 +48,14 @@ async function share() {
             </article>
 
             <div class="spacer" />
+
+            <nav v-if="years.length" class="share__years rise" style="--i: 1" aria-label="Your other years">
+                <span class="share__years-label">{{ latest ? 'Past years' : 'Other years' }}</span>
+                <Link v-for="y in years" :key="y.year" :href="y.href" class="pill share__year">
+                    {{ y.year }}
+                    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+                </Link>
+            </nav>
 
             <p class="share__status" role="status" aria-live="polite">{{ status }}</p>
 
@@ -124,6 +138,45 @@ async function share() {
     font-size: 13px;
     font-weight: 600;
     color: var(--slate);
+}
+
+.share__years {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.share__years-label {
+    margin-right: 4px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--mist);
+}
+
+.share__year {
+    gap: 4px;
+    padding: 8px 12px 9px 15px;
+    border: 1px solid rgba(255, 253, 248, 0.35);
+    color: var(--cream);
+    font-size: 15px;
+    font-weight: 800;
+    text-decoration: none;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.share__year:hover {
+    border-color: var(--teal);
+    background: rgba(15, 181, 162, 0.12);
+}
+
+.share__year svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 .share__status {

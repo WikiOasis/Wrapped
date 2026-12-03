@@ -1,8 +1,13 @@
 <script setup>
-import { router } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import symbol from '../../../images/symbol.svg';
 
-defineProps({ data: Object, year: Number });
+defineProps({
+    data: Object,
+    year: Number,
+    latest: { type: Boolean, default: true },
+    years: { type: Array, default: () => [] },
+});
 </script>
 
 <template>
@@ -13,10 +18,18 @@ defineProps({ data: Object, year: Number });
 
         <h1 class="headline empty__title rise" style="--i: 1">A quiet {{ year }}.</h1>
         <p class="lede rise" style="--i: 2">
-            No edits were found for you this year. Check back next year for Wrapped 2027
+            <template v-if="latest">No edits were found for you this year. Check back next year for Wrapped {{ year + 1 }}.</template>
+            <template v-else>No edits were found for you in {{ year }}.</template>
         </p>
 
-        <button class="empty__btn rise" style="--i: 3" @click="router.post('/auth/logout')">
+        <nav v-if="years.length" class="empty__years rise" style="--i: 3" aria-label="Your other years">
+            <p class="empty__years-label">{{ latest ? 'Your past years' : 'Your other years' }}</p>
+            <div class="empty__years-list">
+                <Link v-for="y in years" :key="y.year" :href="y.href" class="pill empty__year">{{ y.year }}</Link>
+            </div>
+        </nav>
+
+        <button class="empty__btn rise" style="--i: 4" @click="router.post('/auth/logout')">
             Sign in with a different account
         </button>
     </div>
@@ -45,6 +58,32 @@ defineProps({ data: Object, year: Number });
     font-size: 48px;
     line-height: 0.98;
     letter-spacing: -0.035em;
+}
+
+.empty__years {
+    padding-top: 24px;
+}
+
+.empty__years-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--mist);
+}
+
+.empty__years-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 10px;
+}
+
+.empty__year {
+    padding: 9px 16px 10px;
+    background: var(--teal);
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 800;
+    text-decoration: none;
 }
 
 .empty__btn {

@@ -6,8 +6,36 @@ class DemoData
 {
     public const USER = 'Zippybonzo';
 
+    /**
+     * The mock-up rows for $year, with earlier years scaled down so the
+     * lookback slide has something to compare: last year is a bit over half
+     * the size, the year before about a third. Older than that is empty.
+     *
+     * @return array<int,array>
+     */
+    public static function forYear(int $year, int $latest): array
+    {
+        return match ($latest - $year) {
+            0 => self::wikis($year),
+            1 => self::wikis($year, 0.58, 14),
+            2 => self::wikis($year, 0.31, 8),
+            default => [],
+        };
+    }
+
+    /** @return array<int,array<int,array>> Earlier years for the lookback, keyed by year. */
+    public static function past(int $year, int $latest, int $span = 2): array
+    {
+        $past = [];
+        for ($y = $year - 1; $y >= $year - $span && $latest - $y <= 2; $y--) {
+            $past[$y] = self::forYear($y, $latest);
+        }
+
+        return $past;
+    }
+
     /** @return array<int,array> */
-    public static function wikis(int $year): array
+    public static function wikis(int $year, float $scale = 1.0, ?int $limit = null): array
     {
         $big = [
             ['Tidepool Quest Wiki', 'tidepoolwiki', 1206, true, true],
@@ -19,6 +47,7 @@ class DemoData
 
         $rows = [];
         foreach ($big as $i => [$name, $db, $edits, $admin, $top]) {
+            $edits = max(1, (int) round($edits * $scale));
             $rows[] = self::row($year, $db, $name, $edits, [
                 'pages_created' => (int) round($edits * 0.039),
                 'uploads' => (int) round($edits * 0.013),
@@ -41,10 +70,10 @@ class DemoData
         // A long tail of 18 smaller wikis, 150 edits between them.
         $tail = [20, 18, 15, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 4, 3, 2, 2, 1];
         foreach ($tail as $i => $edits) {
-            $rows[] = self::row($year, "tailwiki$i", 'Little Wiki '.($i + 1), $edits, [], $i + 5);
+            $rows[] = self::row($year, "tailwiki$i", 'Little Wiki '.($i + 1), max(1, (int) round($edits * $scale)), [], $i + 5);
         }
 
-        return $rows;
+        return $limit === null ? $rows : array_slice($rows, 0, $limit);
     }
 
     public static function global(int $year): array

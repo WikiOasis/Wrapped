@@ -54,8 +54,9 @@ class WrappedBuilder
 
     /**
      * @param  array<int,array>  $wikis
-     * @param  array|null  $global
-     * @param  float  $percentile
+     * @param  array<int,array<int,array>>  $past  Earlier years' rows, keyed by year. Only years
+     *                                             that were actually imported belong here: an empty
+     *                                             list means "imported, and this person did nothing".
      */
     public function build(
         string $userName,
@@ -64,6 +65,7 @@ class WrappedBuilder
         ?array $global = null,
         float $percentile = 0,
         ?CarbonImmutable $today = null,
+        array $past = [],
     ): array {
         $today ??= CarbonImmutable::now('UTC');
 
@@ -97,6 +99,7 @@ class WrappedBuilder
             'network' => $this->network($wikis, $global, $totals),
             'stuck' => $this->stuck($totals),
             'style' => $style,
+            'lookback' => $this->lookback($year, $this->summary($wikis), $past),
             'share' => [
                 'name' => $userName,
                 'tagline' => implode(' · ', array_filter([
@@ -427,17 +430,151 @@ class WrappedBuilder
     }
 
     /**
-     * @return array{days:int,range:?string}
+     * This year against the years before it. Compares with the most recent
+     * earlier year the person was active in, and calls out a record or a
+     * skipped year when there is one.
+     *
+     * @param  array{edits:int,wikis:int,pages:int,days:int}  $now
+     * @param  array<int,array<int,array>>  $past
      */
-    private function streak(array $wikis, int $year): array
+    private function lookback(int $year, array $now, array $past): ?array
+    {
+        $history = [];
+        foreach ($past as $y => $rows) {
+            if ((int) $y < $year) {
+                $history[(int) $y] = $this->summary($rows);
+            }
+        }
+        ksort($history);
+
+        $active = array_filter($history, fn ($s) => $s['edits'] > 0);
+        if (! $active || $now['edits'] === 0) {
+            return null;
+        }
+
+        $prevYear = max(array_keys($active));
+        $prev = $active[$prevYear];
+        $edits = array_map(fn ($s) => $s['edits'], $active);
+        $record = max($edits);
+        $recordYear = array_search($record, $edits, true);
+
+        $c = $now['edits'];
+        $p = $prev['edits'];
+        $change = ($c - $p) / $p;
+        $pct = (int) round(abs($change) * 100);
+        $skipped = isset($history[$year - 1]) && $history[$year - 1]['edits'] === 0;
+
+        [$title, $blurb] = match (true) {
+            $skipped => [
+                'Welcome back.',
+                sprintf('You sat %d out. In %d you made %s, against %s in %d.', $year - 1, $year, $this->plural($c, 'edit'), number_format($p), $prevYear),
+            ],
+            $c > $record && $c >= 2 * $p => [
+                'Your biggest year yet, by a mile.',
+                sprintf('%s× the edits you made in %d.', rtrim(rtrim(number_format($c / $p, 1), '0'), '.'), $prevYear),
+            ],
+            $c > $record && $change >= 0.1 => [
+                'Your biggest year yet.',
+                $recordYear === $prevYear
+                    ? sprintf('%d%% more edits than %d.', $pct, $prevYear)
+                    : sprintf('%d%% more edits than %d, and past your %d record.', $pct, $prevYear, $recordYear),
+            ],
+            $change >= 0.1 => [
+                sprintf('Up on %d.', $prevYear),
+                sprintf('%d%% more edits than %d. %d is still the one to beat, with %s.', $pct, $prevYear, $recordYear, number_format($record)),
+            ],
+            $change > -0.1 => [
+                'Steady as ever.',
+                sprintf('%s in %d, %s in %d. You know your rhythm.', $this->plural($c, 'edit'), $year, number_format($p), $prevYear),
+            ],
+            default => [
+                sprintf('A quieter year than %d.', $prevYear),
+                sprintf('%d%% fewer edits than %d. Quiet years count too.', $pct, $prevYear),
+            ],
+        };
+
+        $years = $history + [$year => $now];
+        ksort($years);
+        $max = max(1, max(array_column($years, 'edits')));
+
+        return [
+            'title' => $title,
+            'blurb' => $blurb,
+            'versus' => $prevYear,
+            'years' => array_map(fn ($y, $s) => [
+                'year' => $y,
+                'edits' => $s['edits'],
+                'label' => match (true) {
+                    $s['edits'] === 0 => '–',
+                    $s['edits'] >= 100_000 => $this->compact($s['edits']),
+                    default => number_format($s['edits']),
+                },
+                'ratio' => round($s['edits'] / $max, 4),
+                'current' => $y === $year,
+            ], array_keys($years), $years),
+            'rows' => [
+                $this->compareRow('wikis edited', $now['wikis'], $prev['wikis']),
+                $this->compareRow('pages created', $now['pages'], $prev['pages']),
+                $this->compareRow('days active', $now['days'], $prev['days']),
+            ],
+        ];
+    }
+
+    private function compareRow(string $label, int $now, int $then): array
+    {
+        $diff = $now - $then;
+
+        return [
+            'label' => $label,
+            'value' => number_format($now),
+            'delta' => match (true) {
+                $diff > 0 => '+'.number_format($diff),
+                $diff < 0 => '−'.number_format(-$diff),
+                default => 'same',
+            },
+            'trend' => $diff <=> 0,
+        ];
+    }
+
+    /**
+     * @return array{edits:int,wikis:int,pages:int,days:int}
+     */
+    private function summary(array $wikis): array
+    {
+        $wikis = array_filter($wikis, fn ($w) => $this->activity($w) > 0);
+
+        return [
+            'edits' => array_sum(array_map(fn ($w) => (int) ($w['edits'] ?? 0), $wikis)),
+            'wikis' => count($wikis),
+            'pages' => array_sum(array_map(fn ($w) => (int) ($w['pages_created'] ?? 0), $wikis)),
+            'days' => array_sum(array_map(fn ($b) => substr_count(decbin($b), '1'), $this->activeBits($wikis))),
+        ];
+    }
+
+    /**
+     * The union of every wiki's active-days bitmap, as 46 bytes.
+     *
+     * @return array<int,int>
+     */
+    private function activeBits(array $wikis): array
     {
         $bits = array_fill(0, 46, 0);
         foreach ($wikis as $w) {
             $bytes = array_values(unpack('C*', (string) hex2bin(str_pad((string) ($w['active_days'] ?? ''), 92, '0'))));
-            foreach ($bytes as $i => $byte) {
+            foreach (array_slice($bytes, 0, 46) as $i => $byte) {
                 $bits[$i] |= $byte;
             }
         }
+
+        return $bits;
+    }
+
+    /**
+     * @return array{days:int,range:?string}
+     */
+    private function streak(array $wikis, int $year): array
+    {
+        $bits = $this->activeBits($wikis);
 
         $best = $run = 0;
         $bestEnd = null;
