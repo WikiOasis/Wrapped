@@ -74,6 +74,25 @@ npm run build && php artisan serve
 
 Register an OAuth 2.0 consumer on the central wiki (`Special:OAuthConsumerRegistration/propose/oauth2`): confidential client, "User identity verification only", callback `{APP_URL}/auth/callback`. Put the client id and secret in `.env`. Only the user's central id and username are kept, in the session.
 
+## Production
+
+Lives at https://wrapped.wikioasis.org on apps-us-east-021, set up the same way as TSPortal:
+
+- **WikiOasis/salt** owns the box: `salt/wrapped` (the `.env`, storage dirs, `/srv/wrapped-import`), the vhost `salt/nginx/files/wrapped.conf.jinja`, the haproxy route, and `mariadb.wrapped_db`. That state creates the `wrapped` schema on db-other-us-east-011 and grants it to TSPortal's DB user, which this app signs in as. Settings are in `pillar/wrapped`. The secrets (`wrapped:app_key`, `wrapped:oauth_client_id`, `wrapped:oauth_client_secret`) go in `pillar/private`.
+- **WikiOasis/slop-conf** owns the code: the `wrapped` project builds on staging (composer, npm, Vite) and syncs to `/srv/wrapped`. It runs migrations, clears the story cache and runs `artisan optimize`.
+
+```bash
+slop deploy -p wrapped
+```
+
+Each year: copy the export's `.sql` files into `/srv/wrapped-import/<year>/` on the apps box, then run:
+
+```bash
+sudo -u www-data php /srv/wrapped/artisan wrapped:import /srv/wrapped-import/<year>/*.sql
+```
+
+To roll the site over to the new year, bump `wrapped:year` in pillar.
+
 ## Where things live
 
 | Path | What |
