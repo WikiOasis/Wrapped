@@ -7,17 +7,9 @@ use App\Models\WikiUserStat;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 
-/**
- * Reads the precomputed rows from the central Wrapped database.
- */
 class StatsRepository
 {
     public function __construct(private WrappedBuilder $builder) {}
-
-    /**
-     * Build (and cache) a user's Wrapped. Users are matched on their central
-     * id first, falling back to the user name for unattached accounts.
-     */
     public function wrappedFor(int $centralId, string $userName, int $year): array
     {
         return Cache::remember(
@@ -44,17 +36,12 @@ class StatsRepository
         );
     }
 
-    /**
-     * Share (0-100) of other editors this year who made fewer edits.
-     */
     public function percentile(int $year, int $edits): float
     {
         if ($edits === 0) {
             return 0;
         }
 
-        // Sorted list of every editor's yearly total. Small enough to keep in
-        // cache for a wiki farm of this size, and saves a GROUP BY per visit.
         $totals = Cache::remember("wrapped.$year.totals", now()->addHours(6), fn () => WikiUserStat::query()
             ->where('year', $year)
             ->where('edits', '>', 0)
@@ -70,7 +57,6 @@ class StatsRepository
             return 0;
         }
 
-        // Binary search for how many totals are strictly below ours.
         [$lo, $hi] = [0, count($totals)];
         while ($lo < $hi) {
             $mid = intdiv($lo + $hi, 2);

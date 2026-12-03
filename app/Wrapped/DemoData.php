@@ -2,10 +2,6 @@
 
 namespace App\Wrapped;
 
-/**
- * Fixture rows matching the Figma mock-ups, used by the /demo route and the
- * DemoSeeder so the app can be reviewed without a real export.
- */
 class DemoData
 {
     public const USER = 'Zippybonzo';

@@ -4,7 +4,7 @@ import creamLarge from '../../images/wordmark-cream-lg.svg';
 import ink from '../../images/wordmark-ink.svg';
 
 defineProps({
-    tone: { type: String, default: 'cream' }, // 'cream' | 'ink'
+    tone: { type: String, default: 'cream' },
     large: { type: Boolean, default: false },
 });
 </script>

@@ -18,7 +18,7 @@ const error = computed(() => page.props.flash?.error);
 const features = [
     { icon: pencil, title: 'Your edits', text: 'Counts, streaks, your biggest rewrite.' },
     { icon: globe, title: 'Your wikis', text: 'Where you spent your year editing.' },
-    { icon: trend, title: 'Your mark', text: 'Pages you started, people you welcomed, edits that stuck.' },
+    { icon: trend, title: 'Your impact', text: 'Pages you started, pages you improved, wikis you made.' },
 ];
 
 const mockBars = [48, 77, 61, 160, 112, 83];

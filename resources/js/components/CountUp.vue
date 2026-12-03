@@ -1,10 +1,6 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 
-/**
- * Animates a number up from zero when it mounts. Accepts plain numbers or
- * pre-formatted strings like "1,092"; anything non-numeric is shown as-is.
- */
 const props = defineProps({
     value: { type: [Number, String], required: true },
     duration: { type: Number, default: 1400 },

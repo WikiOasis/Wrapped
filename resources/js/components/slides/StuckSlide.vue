@@ -9,8 +9,7 @@ defineProps({ data: Object, year: Number });
         <div class="stuck__glow" aria-hidden="true" />
 
         <div class="slide-body">
-            <p class="eyebrow rise" style="--i: 0">Your impact</p>
-            <h2 class="headline stuck__title rise" style="--i: 1">Your edits stuck.</h2>
+            <h2 class="headline stuck__title rise" style="--i: 1">Your edits made a difference</h2>
 
             <div class="stuck__hero">
                 <p class="stuck__percent rise" style="--i: 2"><CountUp :value="data.percent" :duration="1300" />%</p>

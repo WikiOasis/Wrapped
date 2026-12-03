@@ -83,14 +83,6 @@ img {
 
 /* ---- Shared slide primitives ------------------------------------------ */
 
-.eyebrow {
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--accent, var(--teal));
-}
-
 .lede {
     font-size: 17px;
     line-height: 1.45;

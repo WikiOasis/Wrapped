@@ -13,7 +13,7 @@ defineProps({ data: Object, year: Number });
 
         <p class="intro__hello rise" style="--i: 1">Hey {{ data.user.name }},</p>
         <h1 class="headline intro__title rise" style="--i: 2">Your {{ year }} on WikiOasis.</h1>
-        <p class="lede rise" style="--i: 3">Every edit, every wiki, every person you helped. About two minutes.</p>
+        <p class="lede rise" style="--i: 3">Take two minutes to look back at your impact. Every edit, every wiki.</p>
 
         <div class="intro__cta rise" style="--i: 4">
             <span>Tap to start</span>
