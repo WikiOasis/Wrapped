@@ -76,7 +76,7 @@ Register an OAuth 2.0 consumer on the central wiki (`Special:OAuthConsumerRegist
 
 ## Production
 
-Lives at https://wrapped.wikioasis.org on apps-us-east-021, set up the same way as TSPortal:
+Lives at https://wrapped.wikioasis.org on apps-us-east-021, set up the same way as TSPortal. **The full runbook (first deploy, loading data, yearly rollover) is in [docs/DEPLOYING.md](docs/DEPLOYING.md).**
 
 - **WikiOasis/salt** owns the box: `salt/wrapped` (the `.env`, storage dirs, `/srv/wrapped-import`), the vhost `salt/nginx/files/wrapped.conf.jinja`, the haproxy route, and `mariadb.wrapped_db`. That state creates the `wrapped` schema on db-other-us-east-011 and grants it to TSPortal's DB user, which this app signs in as. Settings are in `pillar/wrapped`. The secrets (`wrapped:app_key`, `wrapped:oauth_client_id`, `wrapped:oauth_client_secret`) go in `pillar/private`.
 - **WikiOasis/slop-conf** owns the code: the `wrapped` project builds on staging (composer, npm, Vite) and syncs to `/srv/wrapped`. It runs migrations, clears the story cache and runs `artisan optimize`.
