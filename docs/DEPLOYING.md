@@ -207,19 +207,13 @@ Sign in again and you should get a full story.
 ## 5. Every year after
 
 1. Bump `wrapped:year` in `pillar/wrapped/init.sls` in salt.
-2. Apply apps to rewrite the `.env`:
+2. Apply `wrapped` on apps. This rewrites the `.env` and, because the file changed, re-runs `artisan optimize` so the cached config picks up the new year:
 
    ```bash
    sudo salt 'apps*' state.apply wrapped
    ```
 
-3. The config is cached, so a `.env` change only takes effect after `artisan optimize`. Either redeploy (`slop deploy -p wrapped`) or run:
-
-   ```bash
-   sudo -u www-data php /srv/wrapped/artisan optimize
-   ```
-
-4. Repeat section 4 with the new year.
+3. Repeat section 4 with the new year.
 
 Older years stay in the database. The app only shows `wrapped:year`.
 
@@ -242,4 +236,4 @@ Older years stay in the database. The app only shows `wrapped:year`.
   sudo -u www-data php /srv/wrapped/artisan cache:clear
   ```
 
-- **TSPortal's DB password changes:** Wrapped uses the same login. After `mariadb.tsportal_db` rotates it, apply `apps*` (both `.env` files get rewritten), then run `artisan optimize` for both apps.
+- **TSPortal's DB password changes:** Wrapped uses the same login. After `mariadb.tsportal_db` rotates it, apply `apps*`. Both `.env` files get rewritten. Wrapped re-caches its config by itself; TSPortal still needs `artisan optimize`.
