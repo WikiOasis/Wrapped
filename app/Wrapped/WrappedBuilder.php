@@ -4,14 +4,6 @@ namespace App\Wrapped;
 
 use Carbon\CarbonImmutable;
 
-/**
- * Turns a user's raw per-wiki rows into everything the story needs.
- *
- * This is deliberately pure (arrays in, array out) so it's easy to test and
- * so the demo mode can feed it a fixture without touching the database.
- * All the copy that depends on the numbers lives here too, so tweaking a
- * sentence doesn't mean hunting through Vue components.
- */
 class WrappedBuilder
 {
     private const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -19,10 +11,10 @@ class WrappedBuilder
     private const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
     private const RHYTHMS = [
-        'night' => ['title' => "You're a night owl.", 'short' => 'night owl', 'window' => 'landed after 10pm'],
-        'early' => ['title' => "You're an early bird.", 'short' => 'early bird', 'window' => 'landed before 9am'],
-        'day' => ['title' => "You're a nine-to-fiver.", 'short' => 'nine-to-fiver', 'window' => 'landed between 9am and 5pm'],
-        'evening' => ['title' => "You're an evening regular.", 'short' => 'evening regular', 'window' => 'landed between 5pm and 10pm'],
+        'night' => ['title' => "You're a night owl.", 'short' => 'night owl', 'window' => 'made after 10pm'],
+        'early' => ['title' => "You're an early bird.", 'short' => 'early bird', 'window' => 'made before 9am'],
+        'day' => ['title' => "You're a nine-to-fiver.", 'short' => 'nine-to-fiver', 'window' => 'made between 9am and 5pm'],
+        'evening' => ['title' => "You're an evening regular.", 'short' => 'evening regular', 'window' => 'made between 5pm and 10pm'],
     ];
 
     private const STYLES = [
@@ -30,7 +22,7 @@ class WrappedBuilder
             'persona' => 'Gardener',
             'label' => 'Tending',
             'desc' => 'fixing and improving pages',
-            'blurb' => "You make what's already there better. No spotlight needed, the wiki just grows.",
+            'blurb' => "You make what's already there better.",
             'color' => '#017a6d',
         ],
         'building' => [
@@ -44,7 +36,7 @@ class WrappedBuilder
             'persona' => 'Guardian',
             'label' => 'Guarding',
             'desc' => 'reverts and admin work',
-            'blurb' => "You keep the place safe. When something breaks, you're already on it.",
+            'blurb' => "You keep the place safe. When someone vandalises, you're there.",
             'color' => '#141c1b',
         ],
         'illustrating' => [
@@ -56,16 +48,14 @@ class WrappedBuilder
         ],
     ];
 
-    /** Dots that fit the "across the network" grid (14 x 8). */
     private const MAX_NETWORK_DOTS = 112;
 
-    /** Dots in the streak grid (7 x 6). */
     private const STREAK_DOTS = 42;
 
     /**
-     * @param  array<int,array>  $wikis  Rows shaped like wiki_user_stats (months/hour_week decoded)
-     * @param  array|null  $global  Row shaped like global_user_stats, if any
-     * @param  float  $percentile  Share (0-100) of other editors with fewer edits
+     * @param  array<int,array>  $wikis
+     * @param  array|null  $global
+     * @param  float  $percentile
      */
     public function build(
         string $userName,
@@ -393,8 +383,8 @@ class WrappedBuilder
             'percent' => $pct,
             'blurb' => 'of your edits are still there. '.match (true) {
                 $pct >= 90 => 'Almost nobody reverted your edits.',
-                $pct >= 75 => 'The vast majority held up.',
-                default => 'Wikis are messy, and plenty of yours held on.',
+                $pct >= 75 => 'The vast majority stayed live.',
+                default => 'Wikis are messy, and plenty of yours stayed live.',
             },
             'rows' => $rows,
         ];
@@ -437,8 +427,6 @@ class WrappedBuilder
     }
 
     /**
-     * Longest run of consecutive active days, across every wiki.
-     *
      * @return array{days:int,range:?string}
      */
     private function streak(array $wikis, int $year): array
@@ -496,7 +484,6 @@ class WrappedBuilder
         return $sum;
     }
 
-    /** Rotate the Mon-first, UTC 7x24 buckets into the user's timezone. */
     private function shiftHourWeek(array $hourWeek, int $offsetMinutes): array
     {
         $shift = (int) round($offsetMinutes / 60);
@@ -512,8 +499,6 @@ class WrappedBuilder
     }
 
     /**
-     * Whole-number percentages that always add up to 100 (largest remainder).
-     *
      * @param  array<string,int>  $values
      * @return array<string,int>
      */

@@ -11,11 +11,9 @@ defineProps({ data: Object, year: Number });
             <img :src="symbol" alt="" class="empty__symbol" />
         </div>
 
-        <p class="eyebrow rise" style="--i: 0">Hey {{ data.user.name }}</p>
-        <h1 class="headline empty__title rise" style="--i: 1">A quiet {{ year }}. That's allowed.</h1>
+        <h1 class="headline empty__title rise" style="--i: 1">A quiet {{ year }}.</h1>
         <p class="lede rise" style="--i: 2">
-            We couldn't find any edits from you on WikiOasis this year, so there's nothing to wrap just yet. Your next
-            edit is the start of next year's.
+            No edits were found for you this year. Check back next year for Wrapped 2027
         </p>
 
         <button class="empty__btn rise" style="--i: 3" @click="router.post('/auth/logout')">

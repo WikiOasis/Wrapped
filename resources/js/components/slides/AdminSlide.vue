@@ -6,7 +6,6 @@ defineProps({ data: Object, year: Number });
 
 <template>
     <div class="slide-body admin">
-        <p class="eyebrow rise" style="--i: 0">Maintenance</p>
         <h2 class="headline admin__title rise" style="--i: 1">{{ data.title }}</h2>
 
         <div class="admin__grid">
@@ -18,7 +17,7 @@ defineProps({ data: Object, year: Number });
 
         <div class="spacer" />
 
-        <ul class="admin__wikis" aria-label="Wikis you look after">
+        <ul class="admin__wikis" aria-label="Wikis you administer">
             <li v-for="(wiki, i) in data.wikis" :key="wiki" class="pill admin__wiki rise" :style="{ '--i': 6 + i }">
                 {{ wiki }}
             </li>

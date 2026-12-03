@@ -19,16 +19,9 @@ const props = defineProps({
     demo: { type: Boolean, default: false },
 });
 
-/** How long each slide stays up before moving on by itself. */
 const SLIDE_MS = 8000;
-/** Holding a press longer than this pauses instead of navigating. */
 const HOLD_MS = 220;
 
-/*
- * Each slide picks a theme so the shared chrome (progress bar, wordmark)
- * flips colours to match its background, exactly as in the Figma frames.
- * `auto: false` slides wait for a tap instead of timing out.
- */
 const slides = computed(() => {
     const w = props.wrapped;
     if (w.empty) {
@@ -54,8 +47,6 @@ const paused = ref(false);
 const current = computed(() => slides.value[index.value]);
 const isLast = computed(() => index.value === slides.value.length - 1);
 
-/* ---- Navigation ---------------------------------------------------- */
-
 function goTo(i) {
     index.value = Math.max(0, Math.min(slides.value.length - 1, i));
     progress.value = 0;
@@ -63,8 +54,6 @@ function goTo(i) {
 const next = () => !isLast.value && goTo(index.value + 1);
 const prev = () => goTo(index.value - 1);
 const restart = () => goTo(0);
-
-/* ---- Auto-advance ---------------------------------------------------- */
 
 let frame = null;
 let last = null;
@@ -79,8 +68,6 @@ function tick(now) {
     last = now;
     frame = requestAnimationFrame(tick);
 }
-
-/* ---- Tap / hold ---------------------------------------------------- */
 
 let holdTimer = null;
 let held = false;
@@ -129,20 +116,15 @@ function onVisibility() {
     paused.value = document.hidden;
 }
 
-/* ---- Fit the 390x844 design to the screen ---------------------------- */
-
 const viewport = ref({ w: 390, h: 844 });
 const layout = computed(() => {
     const { w, h } = viewport.value;
 
-    // Wide screens: show the story as a phone-sized card in the middle.
     if (w >= 720 && h >= 560) {
         const scale = Math.min((h - 64) / 844, 1.1);
         return { mode: 'framed', scale, width: 390, height: 844 };
     }
 
-    // Phones: fill the screen. Scale to the width, but never squash the
-    // layout below 720 design-px tall (short phones scale down instead).
     let scale = w / 390;
     if (h / scale < 720) scale = h / 720;
     return { mode: 'full', scale, width: w / scale, height: h / scale };
@@ -151,8 +133,6 @@ const layout = computed(() => {
 function measure() {
     viewport.value = { w: window.innerWidth, h: window.innerHeight };
 }
-
-/* ---- Lifecycle ---------------------------------------------------- */
 
 const stage = ref(null);
 
@@ -173,7 +153,6 @@ onBeforeUnmount(() => {
     document.removeEventListener('visibilitychange', onVisibility);
 });
 
-// Keep the browser chrome (and the desktop backdrop) in step with the slide.
 const themeColors = { dark: '#141c1b', teal: '#0fb5a2', sand: '#f3f0ea', deep: '#017a6d' };
 watch(
     current,
@@ -234,7 +213,6 @@ function segmentFill(i) {
                     />
                 </Transition>
 
-                <!-- Shared chrome, drawn over every slide -->
                 <div class="progress" role="tablist" aria-label="Slides">
                     <button
                         v-for="(slide, i) in slides"
@@ -258,7 +236,6 @@ function segmentFill(i) {
             </section>
         </div>
 
-        <!-- Desktop-only controls around the phone frame -->
         <template v-if="layout.mode === 'framed'">
             <button class="side-nav side-nav--prev" :disabled="index === 0" aria-label="Previous slide" @click="prev">
                 <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
@@ -318,7 +295,6 @@ function segmentFill(i) {
     --bg: var(--teal-deep);
 }
 
-/* On desktop the page around the phone is a darker take on the slide colour. */
 .story--framed {
     background:
         radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--bg) 38%, transparent), transparent 65%),
@@ -361,7 +337,6 @@ function segmentFill(i) {
     inset: 0;
 }
 
-/* ---- Slide transition ---- */
 .slide-enter-active,
 .slide-leave-active {
     transition:
@@ -377,7 +352,6 @@ function segmentFill(i) {
     transform: scale(0.985);
 }
 
-/* ---- Progress bar ---- */
 .progress {
     position: absolute;
     top: 16px;
@@ -401,7 +375,6 @@ function segmentFill(i) {
     transition: background-color 0.5s ease;
 }
 
-/* Bigger hit area than the 3px line. */
 .progress__seg::after {
     content: '';
     position: absolute;
@@ -441,7 +414,6 @@ function segmentFill(i) {
     color: var(--fg);
 }
 
-/* ---- Desktop controls ---- */
 .side-nav {
     position: fixed;
     top: 50%;

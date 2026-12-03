@@ -9,11 +9,6 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
-/**
- * "Continue with WikiOasis": OAuth 2.0 against Extension:OAuth on the
- * central wiki. We only ask for identity, so all we keep is the user's
- * central id and name in the session. Nothing is stored server-side.
- */
 class WikiOasisOAuthController extends Controller
 {
     public function redirect(Request $request): RedirectResponse
@@ -71,7 +66,6 @@ class WikiOasisOAuthController extends Controller
 
         $request->session()->regenerate();
         $request->session()->put('wrapped_user', [
-            // Extension:OAuth returns the central (CentralAuth) user id as "sub".
             'id' => (int) $profile->json('sub'),
             'name' => (string) $profile->json('username'),
         ]);

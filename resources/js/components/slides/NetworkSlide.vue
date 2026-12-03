@@ -6,7 +6,6 @@ defineProps({ data: Object, year: Number });
 
 <template>
     <div class="slide-body network">
-        <p class="eyebrow rise" style="--i: 0">Your global impact</p>
         <h2 class="headline network__title rise" style="--i: 1">{{ data.title }}</h2>
         <p class="lede network__lede rise" style="--i: 2">
             Every dot represents a wiki you interacted with. Brighter dots mean more than one edit.

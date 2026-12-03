@@ -4,11 +4,6 @@ import symbol from '../../../images/symbol-primary.svg';
 
 const props = defineProps({ data: Object, year: Number });
 
-/*
- * Donut drawn from the data: one stroked circle per segment, dashed so each
- * covers its share. Starts at 12 o'clock and runs clockwise, with a small
- * gap between segments, like the Figma frame.
- */
 const R = 87.5;
 const C = 2 * Math.PI * R;
 const GAP = 2.2;
@@ -35,7 +30,6 @@ const summary = computed(() => props.data.mix.map((m) => `${m.percent}% ${m.labe
 
 <template>
     <div class="slide-body style">
-        <p class="eyebrow rise" style="--i: 0">Your editing style</p>
         <h2 class="headline style__title rise" style="--i: 1">
             You're a <span class="style__persona">{{ data.persona }}.</span>
         </h2>

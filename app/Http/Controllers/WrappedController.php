@@ -38,8 +38,6 @@ class WrappedController extends Controller
 
         $year = config('wrapped.year');
 
-        // ?as=editor hides the admin and global slides, to preview what
-        // regular editors see.
         $plain = $request->query('as') === 'editor';
         $wikis = DemoData::wikis($year);
         if ($plain) {

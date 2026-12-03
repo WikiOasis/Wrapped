@@ -8,12 +8,6 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Imports the .sql files produced by GenerateWrappedData.php.
- *
- * Plain `mysql wrapped < file.sql` works just as well; this exists so the
- * import uses the app's DB credentials and clears the cached results after.
- */
 #[Signature('wrapped:import {files* : One or more .sql exports (globs are fine)}')]
 #[Description('Import WikiOasis Wrapped .sql exports into the central database')]
 class ImportWrappedData extends Command

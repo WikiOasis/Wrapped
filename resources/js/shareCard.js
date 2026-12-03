@@ -1,9 +1,5 @@
 import wordmarkInk from '../images/wordmark-ink.svg';
 
-/**
- * Draws the share card to a 1080x1350 PNG (a 4:5 post) entirely in the
- * browser, mirroring the card on the last slide. Nothing is uploaded.
- */
 export async function renderShareCard(share, year) {
     const W = 1080;
     const H = 1350;
@@ -15,7 +11,6 @@ export async function renderShareCard(share, year) {
     await document.fonts?.ready;
     const font = (weight, size) => `${weight} ${size}px "Hanken Grotesk", system-ui, sans-serif`;
 
-    // Background with the teal glow from the slide.
     ctx.fillStyle = '#141c1b';
     ctx.fillRect(0, 0, W, H);
     const glow = ctx.createRadialGradient(W / 2, H * 0.42, 0, W / 2, H * 0.42, 820);
@@ -24,7 +19,7 @@ export async function renderShareCard(share, year) {
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, W, H);
 
-    // Card.
+    // Card
     const pad = 84;
     const cardX = pad;
     const cardY = 170;
@@ -47,7 +42,7 @@ export async function renderShareCard(share, year) {
     const taglineLines = wrap(ctx, share.tagline, cardW - inner * 2).slice(0, 2);
     taglineLines.forEach((line, i) => ctx.fillText(line, cardX + inner, cardY + 336 + i * 58));
 
-    // 2x2 stat tiles.
+    // Stat tiles
     const gridY = cardY + 336 + taglineLines.length * 58 + 40;
     const gap = 30;
     const tileW = (cardW - inner * 2 - gap) / 2;
@@ -66,7 +61,7 @@ export async function renderShareCard(share, year) {
         ctx.fillText(stat.label, x + 42, y + 172);
     });
 
-    // Footer.
+    // Footer
     ctx.fillStyle = '#a9b8b5';
     ctx.font = font(600, 36);
     ctx.textAlign = 'center';
@@ -75,10 +70,6 @@ export async function renderShareCard(share, year) {
     return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
 }
 
-/**
- * Share via the native share sheet when it accepts files, otherwise
- * download the PNG. Returns what happened so the UI can say so.
- */
 export async function shareCard(share, year) {
     const blob = await renderShareCard(share, year);
     const file = new File([blob], `wikioasis-wrapped-${year}.png`, { type: 'image/png' });

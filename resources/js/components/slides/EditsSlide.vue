@@ -4,7 +4,6 @@ import CountUp from '../CountUp.vue';
 
 const props = defineProps({ data: Object, year: Number });
 
-// 136px fits five characters ("2,847") across the slide; shrink beyond that.
 const numberSize = computed(() => {
     const chars = props.data.total.toLocaleString('en-GB').length;
     return chars <= 5 ? 136 : Math.floor((136 * 5) / chars);

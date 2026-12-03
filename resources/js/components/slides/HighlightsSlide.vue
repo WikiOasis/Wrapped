@@ -6,7 +6,6 @@ defineProps({ data: Object, year: Number });
 
 <template>
     <div class="slide-body highlights">
-        <p class="eyebrow rise" style="--i: 0">Highlights</p>
         <h2 class="headline highlights__title rise" style="--i: 1">{{ data.title }}</h2>
 
         <article v-if="data.streak" class="card streak rise" style="--i: 2">

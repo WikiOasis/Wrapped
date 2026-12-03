@@ -4,9 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-/**
- * One user's precomputed stats on one wiki for one year.
- */
 class WikiUserStat extends Model
 {
     public $timestamps = false;

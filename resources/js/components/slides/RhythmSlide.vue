@@ -16,7 +16,6 @@ const bars = computed(() => {
 
 <template>
     <div class="slide-body rhythm">
-        <p class="eyebrow rise" style="--i: 0">Your schedule</p>
         <h2 class="headline rhythm__title rise" style="--i: 1">{{ data.title }}</h2>
         <p class="lede rhythm__lede rise" style="--i: 2">{{ data.blurb }}</p>
 

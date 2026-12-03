@@ -4,11 +4,10 @@ defineProps({ data: Object, year: Number });
 
 <template>
     <div class="slide-body wikis">
-        <p class="eyebrow rise" style="--i: 0">Your wikis</p>
         <h2 class="headline wikis__title rise" style="--i: 1">{{ data.title }}</h2>
 
         <article class="wikis__top rise" style="--i: 2">
-            <p class="wikis__badge">#1 · Your home wiki</p>
+            <p class="wikis__badge">#1 · Your top wiki</p>
             <p class="wikis__name">{{ data.top.name }}</p>
             <p class="wikis__detail">{{ data.top.detail }}</p>
             <div class="wikis__track wikis__track--top">

@@ -4,9 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-/**
- * Network-wide data for one user for one year (global groups, locks, blocks).
- */
 class GlobalUserStat extends Model
 {
     public $timestamps = false;
