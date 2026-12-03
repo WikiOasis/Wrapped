@@ -9,9 +9,15 @@ use PHPUnit\Framework\TestCase;
 
 class WrappedBuilderTest extends TestCase
 {
-    private function build(array $wikis, ?array $global = null, float $percentile = 0): array
+    private function build(array $wikis, ?array $global = null, float $percentile = 0, array $past = []): array
     {
-        return (new WrappedBuilder)->build('Tester', 2026, $wikis, $global, $percentile, CarbonImmutable::create(2027, 1, 5));
+        return (new WrappedBuilder)->build('Tester', 2026, $wikis, $global, $percentile, CarbonImmutable::create(2027, 1, 5), $past);
+    }
+
+    /** A one-wiki year with $edits edits, for the lookback tests. */
+    private function year(int $year, int $edits): array
+    {
+        return $edits === 0 ? [] : [$this->row(['year' => $year, 'edits' => $edits])];
     }
 
     private function row(array $overrides = []): array
@@ -104,5 +110,57 @@ class WrappedBuilderTest extends TestCase
         $this->assertSame('Every single one of them counted.', $w['edits']['blurb']);
         $this->assertSame('page you started now has 5+ other editors', $w['stuck']['rows'][0]['label']);
         $this->assertSame(100, $w['stuck']['percent']);
+    }
+
+    public function test_lookback_compares_with_the_last_two_years(): void
+    {
+        $w = $this->build(DemoData::wikis(2026), past: DemoData::past(2026, 2026));
+
+        $this->assertSame('Your biggest year yet.', $w['lookback']['title']);
+        $this->assertSame('74% more edits than 2025.', $w['lookback']['blurb']);
+        $this->assertSame([2024, 2025, 2026], array_column($w['lookback']['years'], 'year'));
+        $this->assertSame([false, false, true], array_column($w['lookback']['years'], 'current'));
+        $this->assertSame('2,847', $w['lookback']['years'][2]['label']);
+        $this->assertSame(1.0, (float) $w['lookback']['years'][2]['ratio']);
+        $this->assertSame(['wikis edited', '23', '+9'], array_values(array_intersect_key($w['lookback']['rows'][0], array_flip(['label', 'value', 'delta']))));
+    }
+
+    public function test_lookback_is_hidden_without_past_activity(): void
+    {
+        $this->assertNull($this->build([$this->row()])['lookback']);
+        $this->assertNull($this->build([$this->row()], past: [2025 => [], 2024 => []])['lookback']);
+    }
+
+    public function test_lookback_copy_follows_the_numbers(): void
+    {
+        $lookback = fn (int $now, array $past) => $this->build(
+            [$this->row(['edits' => $now])],
+            past: array_combine(array_keys($past), array_map(fn ($y, $e) => $this->year($y, $e), array_keys($past), $past)),
+        )['lookback'];
+
+        $this->assertSame('Your biggest year yet, by a mile.', $lookback(500, [2025 => 200, 2024 => 100])['title']);
+        $this->assertSame('2.5× the edits you made in 2025.', $lookback(500, [2025 => 200, 2024 => 100])['blurb']);
+
+        $this->assertSame('Your biggest year yet.', $lookback(500, [2025 => 300, 2024 => 450])['title']);
+        $this->assertSame('67% more edits than 2025, and past your 2024 record.', $lookback(500, [2025 => 300, 2024 => 450])['blurb']);
+
+        $this->assertSame('Up on 2025.', $lookback(500, [2025 => 400, 2024 => 900])['title']);
+        $this->assertStringContainsString('2024 is still the one to beat, with 900.', $lookback(500, [2025 => 400, 2024 => 900])['blurb']);
+
+        $this->assertSame('Steady as ever.', $lookback(500, [2025 => 520, 2024 => 100])['title']);
+
+        $quiet = $lookback(300, [2025 => 600, 2024 => 100]);
+        $this->assertSame('A quieter year than 2025.', $quiet['title']);
+        $this->assertSame('50% fewer edits than 2025. Quiet years count too.', $quiet['blurb']);
+        $this->assertSame('–', $lookback(300, [2025 => 0, 2024 => 100])['years'][1]['label']);
+    }
+
+    public function test_lookback_welcomes_back_after_a_year_off(): void
+    {
+        $w = $this->build([$this->row(['edits' => 300])], past: [2025 => [], 2024 => $this->year(2024, 200)]);
+
+        $this->assertSame('Welcome back.', $w['lookback']['title']);
+        $this->assertSame('You sat 2025 out. In 2026 you made 300 edits, against 200 in 2024.', $w['lookback']['blurb']);
+        $this->assertSame(2024, $w['lookback']['versus']);
     }
 }

@@ -15,6 +15,13 @@ return [
     'demo' => (bool) env('WRAPPED_DEMO', false),
 
     /*
+     * How many earlier years the lookback slide compares against. Only years
+     * that have been imported count, so it is safe to leave this at 2 before
+     * any past data exists: the slide just stays hidden.
+     */
+    'lookback' => (int) env('WRAPPED_LOOKBACK_YEARS', 2),
+
+    /*
      * WikiOasis OAuth 2.0 (Extension:OAuth). Register a confidential client
      * on Special:OAuthConsumerRegistration/propose/oauth2 with the
      * "User identity verification only" grant, and point the callback at

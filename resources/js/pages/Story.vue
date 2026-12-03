@@ -11,25 +11,34 @@ import AdminSlide from '../components/slides/AdminSlide.vue';
 import NetworkSlide from '../components/slides/NetworkSlide.vue';
 import StuckSlide from '../components/slides/StuckSlide.vue';
 import StyleSlide from '../components/slides/StyleSlide.vue';
+import LookbackSlide from '../components/slides/LookbackSlide.vue';
 import ShareSlide from '../components/slides/ShareSlide.vue';
 import EmptySlide from '../components/slides/EmptySlide.vue';
 
 const props = defineProps({
     wrapped: { type: Object, required: true },
     demo: { type: Boolean, default: false },
+    // false when looking at an earlier year (copy says "in 2025", not "this year").
+    latest: { type: Boolean, default: true },
+    // The person's other years: [{ year, href }], newest first.
+    years: { type: Array, default: () => [] },
 });
 
 const SLIDE_MS = 8000;
 const HOLD_MS = 220;
 
+// Only the slides that use them get these, so the others don't render them
+// as stray HTML attributes.
+const yearProps = computed(() => ({ latest: props.latest, years: props.years }));
+
 const slides = computed(() => {
     const w = props.wrapped;
     if (w.empty) {
-        return [{ key: 'empty', component: EmptySlide, theme: 'dark', auto: false, data: w }];
+        return [{ key: 'empty', component: EmptySlide, theme: 'dark', auto: false, data: w, extra: yearProps.value }];
     }
     return [
         { key: 'intro', component: IntroSlide, theme: 'dark', auto: false, data: w },
-        { key: 'edits', component: EditsSlide, theme: 'teal', data: w.edits },
+        { key: 'edits', component: EditsSlide, theme: 'teal', data: w.edits, extra: { latest: props.latest } },
         w.rhythm && { key: 'rhythm', component: RhythmSlide, theme: 'dark', data: w.rhythm },
         { key: 'wikis', component: WikisSlide, theme: 'sand', data: w.wikis },
         w.highlights && { key: 'highlights', component: HighlightsSlide, theme: 'dark', data: w.highlights },
@@ -37,7 +46,8 @@ const slides = computed(() => {
         w.network && { key: 'network', component: NetworkSlide, theme: 'dark', data: w.network },
         w.stuck && { key: 'stuck', component: StuckSlide, theme: 'dark', data: w.stuck },
         w.style && { key: 'style', component: StyleSlide, theme: 'sand', data: w.style },
-        { key: 'share', component: ShareSlide, theme: 'dark', auto: false, data: w.share },
+        w.lookback && { key: 'lookback', component: LookbackSlide, theme: 'teal', data: w.lookback },
+        { key: 'share', component: ShareSlide, theme: 'dark', auto: false, data: w.share, extra: yearProps.value },
     ].filter(Boolean);
 });
 
@@ -207,6 +217,7 @@ function segmentFill(i) {
                         :key="current.key"
                         :data="current.data"
                         :year="wrapped.year"
+                        v-bind="current.extra"
                         class="stage__slide"
                         @next="next"
                         @replay="restart"
